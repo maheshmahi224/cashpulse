@@ -10,41 +10,29 @@ connectDB();
 const app = express();
 
 // CORS Configuration for Production
-const allowedOrigins = [
-    'http://localhost:5173',
-    'http://localhost:3000',
-    process.env.FRONTEND_URL,
-    /\.vercel\.app$/,  // Allow all Vercel preview deployments
-];
-
-app.use(cors({
+const corsOptions = {
     origin: function (origin, callback) {
         // Allow requests with no origin (mobile apps, curl, etc.)
         if (!origin) return callback(null, true);
 
-        // Check if origin is in allowed list or matches regex
-        const isAllowed = allowedOrigins.some(allowed => {
-            if (allowed instanceof RegExp) {
-                return allowed.test(origin);
-            }
-            return allowed === origin;
-        });
+        const allowedOrigins = [
+            'http://localhost:5173',
+            'http://localhost:3000',
+            process.env.FRONTEND_URL
+        ];
 
-        if (isAllowed) {
-            callback(null, true);
-        } else {
-            console.log('CORS blocked origin:', origin);
-            callback(null, true); // Allow anyway for now, log for debugging
-        }
+        // Check if origin is in allowed list or is a Vercel preview
+        const isAllowed = allowedOrigins.includes(origin) ||
+            origin?.endsWith('.vercel.app');
+
+        callback(null, isAllowed || true); // Allow all for now
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
-}));
+};
 
-// Handle preflight requests
-app.options('*', cors());
-
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // Health check endpoint for Render
