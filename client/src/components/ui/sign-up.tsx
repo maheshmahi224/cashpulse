@@ -393,13 +393,6 @@ export const AuthComponent = ({ logo = <DefaultLogo />, brandName = "EaseMize", 
                                 {mode === 'login' ? 'Welcome Back' : `Hi, ${name}`}
                             </p></div></BlurFade>
                             <BlurFade delay={0.25 * 2}><p className="text-sm font-medium text-muted-foreground">{mode === 'login' ? 'Sign in to continue' : 'What is your email address?'}</p></BlurFade>
-                            {mode === 'signup' && (
-                                <BlurFade delay={0.25 * 3}><div className="flex items-center justify-center gap-4 w-full">
-                                    <GlassButton contentClassName="flex items-center justify-center gap-2" size="sm"><GoogleIcon /><span className="font-semibold text-foreground">Google</span></GlassButton>
-                                    <GlassButton contentClassName="flex items-center justify-center gap-2" size="sm"><GitHubIcon /><span className="font-semibold text-foreground">GitHub</span></GlassButton>
-                                </div></BlurFade>
-                            )}
-                            {mode === 'signup' && <BlurFade delay={0.25 * 4} className="w-[300px]"><div className="flex items-center w-full gap-2 py-2"><hr className="w-full border-border" /><span className="text-xs font-semibold text-muted-foreground">OR</span><hr className="w-full border-border" /></div></BlurFade>}
                         </motion.div>}
 
                         {/* PASSWORD STEP */}
