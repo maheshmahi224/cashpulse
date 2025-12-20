@@ -4,7 +4,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import {
     AlertTriangle, TrendingDown, Zap, LogOut, LayoutDashboard, Wallet,
     ArrowUpCircle, ArrowDownCircle, Upload, Sparkles, Settings,
-    Users, Bot, ArrowRight,
+    Users, Bot, ArrowRight, X, Lightbulb, Info,
     TrendingUp, Calendar, Activity, Clock, Target, Bell, Flame, Gauge
 } from 'lucide-react';
 import api from '../api/axios';
@@ -40,9 +40,13 @@ const Dashboard = () => {
 
     // NEW: Additional feature states
     const [weeklyComparison, setWeeklyComparison] = useState({ thisWeek: 0, lastWeek: 0, change: 0 });
-    const [healthScore, setHealthScore] = useState(75);
+    const [healthScore, setHealthScore] = useState(0);
     const [anomalies, setAnomalies] = useState([]);
     const [monthlyGoal, setMonthlyGoal] = useState({ target: 500000, current: 0, percentage: 0 });
+
+    // POPUP MODAL STATES
+    const [showRunwayModal, setShowRunwayModal] = useState(false);
+    const [showAnomalyModal, setShowAnomalyModal] = useState(false);
 
     // Simulation states
     const [simInventoryDelay, setSimInventoryDelay] = useState(0);
@@ -244,35 +248,81 @@ const Dashboard = () => {
 
                 setHealthScore(Math.max(0, Math.min(100, score)));
 
-                // NEW: Anomaly Detection
+                // NEW: Enhanced Anomaly Detection with Solutions
                 const detectedAnomalies = [];
 
                 // Check for unusual expenses
-                const avgExpense = totalExp / (expensesArr.length || 1);
-                const largeExpenses = expensesArr.filter(e => e.amount > avgExpense * 3);
+                const avgExpense = expensesArr.length > 0 ? totalExp / expensesArr.length : 0;
+                const largeExpenses = expensesArr.filter(e => e.amount > avgExpense * 2.5);
                 if (largeExpenses.length > 0) {
+                    const totalLarge = largeExpenses.reduce((s, e) => s + e.amount, 0);
                     detectedAnomalies.push({
                         type: 'expense',
-                        message: `${largeExpenses.length} unusually large expense${largeExpenses.length > 1 ? 's' : ''} detected`,
-                        severity: 'warning'
+                        icon: '💸',
+                        title: 'Unusual Large Expenses',
+                        message: `${largeExpenses.length} expense${largeExpenses.length > 1 ? 's' : ''} above average detected`,
+                        amount: totalLarge,
+                        severity: 'warning',
+                        details: largeExpenses.slice(0, 3).map(e => `${e.category || 'Expense'}: ₹${e.amount.toLocaleString()}`),
+                        solution: 'Review these expenses to ensure they are necessary. Consider negotiating with vendors for better rates.'
                     });
                 }
 
                 // Check for sales drop
-                if (salesTrend < -20) {
+                if (salesTrend < -15) {
+                    const dropAmount = Math.max(0, lastWeekSales - thisWeekSales);
                     detectedAnomalies.push({
                         type: 'sales',
-                        message: `Sales dropped ${Math.abs(salesTrend)}% vs last week`,
-                        severity: 'danger'
+                        icon: '📉',
+                        title: 'Sales Decline Alert',
+                        message: `Revenue dropped ${Math.abs(salesTrend)}% vs last week`,
+                        amount: dropAmount,
+                        severity: 'danger',
+                        details: [`This week: ₹${thisWeekSales.toLocaleString()}`, `Last week: ₹${lastWeekSales.toLocaleString()}`],
+                        solution: 'Analyze which products had reduced sales. Consider promotional offers or reach out to past customers.'
                     });
                 }
 
                 // Check for high overdue
-                if (overdue.length > 5) {
+                if (overdue.length > 3) {
+                    const overdueAmount = overdue.reduce((s, r) => s + r.amountDue, 0);
                     detectedAnomalies.push({
                         type: 'receivables',
-                        message: `${overdue.length} invoices are overdue`,
-                        severity: 'danger'
+                        icon: '⏰',
+                        title: 'Overdue Payments',
+                        message: `${overdue.length} invoices are past due date`,
+                        amount: overdueAmount,
+                        severity: 'danger',
+                        details: overdue.slice(0, 3).map(r => `${r.customerName}: ₹${r.amountDue.toLocaleString()}`),
+                        solution: 'Send payment reminders immediately. Consider offering early payment discounts.'
+                    });
+                }
+
+                // Check for low cash runway
+                if (burnRate > 0 && currentCash / burnRate < 30) {
+                    detectedAnomalies.push({
+                        type: 'runway',
+                        icon: '🚨',
+                        title: 'Low Cash Runway',
+                        message: `Only ${Math.floor(currentCash / burnRate)} days of cash remaining`,
+                        amount: currentCash,
+                        severity: 'danger',
+                        details: [`Current Cash: ₹${currentCash.toLocaleString()}`, `Daily Burn: ₹${Math.round(burnRate).toLocaleString()}`],
+                        solution: 'Urgently reduce expenses, accelerate collections, or seek additional funding.'
+                    });
+                }
+
+                // Check for negative profit
+                if (totalSales > 0 && totalSales - totalExp < 0) {
+                    detectedAnomalies.push({
+                        type: 'loss',
+                        icon: '❌',
+                        title: 'Operating at Loss',
+                        message: `Expenses exceed revenue by ₹${Math.abs(totalSales - totalExp).toLocaleString()}`,
+                        amount: Math.abs(totalSales - totalExp),
+                        severity: 'danger',
+                        details: [`Revenue: ₹${totalSales.toLocaleString()}`, `Expenses: ₹${totalExp.toLocaleString()}`],
+                        solution: 'Cut non-essential spending and focus on high-margin products/services.'
                     });
                 }
 
@@ -491,17 +541,23 @@ const Dashboard = () => {
                     {/* NEW FEATURES ROW */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         {/* ⏱️ Cash Runway Counter */}
-                        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
-                            <div className="flex items-center gap-2 mb-2">
-                                <div className="p-2 bg-blue-100 rounded-lg">
-                                    <Clock className="w-4 h-4 text-blue-600" />
+                        <div
+                            className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-blue-200 transition-all cursor-pointer"
+                            onClick={() => setShowRunwayModal(true)}
+                        >
+                            <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                    <div className="p-2 bg-blue-100 rounded-lg">
+                                        <Clock className="w-4 h-4 text-blue-600" />
+                                    </div>
+                                    <span className="text-xs text-gray-500">Cash Runway</span>
                                 </div>
-                                <span className="text-xs text-gray-500">Cash Runway</span>
+                                <Info className="w-3 h-3 text-gray-300" />
                             </div>
                             <div className="text-2xl font-bold text-gray-900">
                                 {runwayDays} <span className="text-sm font-normal text-gray-400">days</span>
                             </div>
-                            <p className="text-xs text-gray-400 mt-1">Until cash runs out</p>
+                            <p className="text-xs text-gray-400 mt-1">Click for details</p>
                             <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                                 <div
                                     className={`h-full rounded-full transition-all duration-500 ${runwayDays > 60 ? 'bg-green-500' : runwayDays > 30 ? 'bg-yellow-500' : 'bg-red-500'
@@ -589,18 +645,32 @@ const Dashboard = () => {
                     {/* 🔔 Anomaly Alerts */}
                     {anomalies.length > 0 && (
                         <div className="bg-gradient-to-r from-amber-50 to-yellow-50 border border-yellow-200 p-4 rounded-xl">
-                            <div className="flex items-center gap-2 mb-3">
-                                <Bell className="w-4 h-4 text-amber-600" />
-                                <h3 className="text-sm font-semibold text-amber-800">AI Anomaly Alerts</h3>
+                            <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                    <Bell className="w-4 h-4 text-amber-600" />
+                                    <h3 className="text-sm font-semibold text-amber-800">AI Anomaly Alerts ({anomalies.length})</h3>
+                                </div>
+                                <button
+                                    onClick={() => setShowAnomalyModal(true)}
+                                    className="text-xs font-medium text-amber-700 hover:text-amber-900 px-3 py-1 bg-amber-200/50 rounded-full hover:bg-amber-200 transition-colors"
+                                >
+                                    View Details →
+                                </button>
                             </div>
                             <div className="grid gap-2">
-                                {anomalies.map((anomaly, idx) => (
-                                    <div key={idx} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${anomaly.severity === 'danger' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                                {anomalies.slice(0, 2).map((anomaly, idx) => (
+                                    <div key={idx} className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm ${anomaly.severity === 'danger' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
                                         }`}>
-                                        <span>{anomaly.severity === 'danger' ? '🚨' : '⚠️'}</span>
-                                        <span>{anomaly.message}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span>{anomaly.icon || (anomaly.severity === 'danger' ? '🚨' : '⚠️')}</span>
+                                            <span className="font-medium">{anomaly.title || anomaly.message}</span>
+                                        </div>
+                                        {anomaly.amount && <span className="font-bold">₹{anomaly.amount.toLocaleString()}</span>}
                                     </div>
                                 ))}
+                                {anomalies.length > 2 && (
+                                    <p className="text-xs text-amber-600 text-center">+{anomalies.length - 2} more alerts</p>
+                                )}
                             </div>
                         </div>
                     )}
@@ -808,6 +878,175 @@ const Dashboard = () => {
                     )}
                 </div>
             </main>
+
+            {/* Cash Runway Modal */}
+            {showRunwayModal && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowRunwayModal(false)}>
+                    <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="p-6 border-b border-gray-100">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-3 bg-blue-100 rounded-xl">
+                                        <Clock className="w-6 h-6 text-blue-600" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-lg font-bold text-gray-900">Cash Runway</h2>
+                                        <p className="text-sm text-gray-500">Financial Health Indicator</p>
+                                    </div>
+                                </div>
+                                <button onClick={() => setShowRunwayModal(false)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                    <X className="w-5 h-5 text-gray-500" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-6 space-y-6">
+                            {/* Current Status */}
+                            <div className="text-center py-4 bg-gray-50 rounded-xl">
+                                <div className={`text-4xl font-bold ${runwayDays > 60 ? 'text-green-600' : runwayDays > 30 ? 'text-yellow-600' : 'text-red-600'}`}>
+                                    {runwayDays} days
+                                </div>
+                                <p className="text-sm text-gray-500 mt-1">until cash runs out</p>
+                            </div>
+
+                            {/* What is Cash Runway */}
+                            <div className="space-y-3">
+                                <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                                    <Info className="w-4 h-4 text-blue-600" />
+                                    What is Cash Runway?
+                                </h3>
+                                <p className="text-sm text-gray-600 leading-relaxed">
+                                    Cash runway is the amount of time your business can continue operating before running out of cash.
+                                    It's calculated by dividing your current cash balance by your average daily expenses (burn rate).
+                                </p>
+                                <div className="bg-blue-50 p-3 rounded-lg text-sm">
+                                    <p className="font-medium text-blue-800">Your Calculation:</p>
+                                    <p className="text-blue-700">₹{currentCash.toLocaleString()} ÷ ₹{Math.round(metrics.burnRate).toLocaleString()}/day = {runwayDays} days</p>
+                                </div>
+                            </div>
+
+                            {/* AI Solutions */}
+                            <div className="space-y-3">
+                                <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                                    <Lightbulb className="w-4 h-4 text-amber-500" />
+                                    AI Recommendations
+                                </h3>
+                                <div className="space-y-2">
+                                    <div className="flex gap-3 p-3 bg-green-50 rounded-lg">
+                                        <span className="text-lg">💰</span>
+                                        <div>
+                                            <p className="text-sm font-medium text-green-800">Collect Receivables Faster</p>
+                                            <p className="text-xs text-green-600">You have ₹{metrics.totalReceivables.toLocaleString()} in pending payments. Collecting these could add {metrics.burnRate > 0 ? Math.floor(metrics.totalReceivables / metrics.burnRate) : 0}+ days to your runway.</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-3 p-3 bg-purple-50 rounded-lg">
+                                        <span className="text-lg">📉</span>
+                                        <div>
+                                            <p className="text-sm font-medium text-purple-800">Reduce Non-Essential Expenses</p>
+                                            <p className="text-xs text-purple-600">Review your expense categories and cut costs where possible to lower your burn rate.</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-3 p-3 bg-orange-50 rounded-lg">
+                                        <span className="text-lg">📈</span>
+                                        <div>
+                                            <p className="text-sm font-medium text-orange-800">Increase Revenue</p>
+                                            <p className="text-xs text-orange-600">Focus on high-margin products or services to boost incoming cash flow.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-4 border-t border-gray-100">
+                            <button onClick={() => { setShowRunwayModal(false); navigate('/ai-analysis'); }} className="w-full py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">
+                                Get AI Analysis
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Anomaly Details Modal */}
+            {showAnomalyModal && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowAnomalyModal(false)}>
+                    <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="p-6 border-b border-gray-100">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-3 bg-amber-100 rounded-xl">
+                                        <Bell className="w-6 h-6 text-amber-600" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-lg font-bold text-gray-900">AI Anomaly Alerts</h2>
+                                        <p className="text-sm text-gray-500">{anomalies.length} issues detected</p>
+                                    </div>
+                                </div>
+                                <button onClick={() => setShowAnomalyModal(false)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                    <X className="w-5 h-5 text-gray-500" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            {anomalies.map((anomaly, idx) => (
+                                <div key={idx} className={`p-4 rounded-xl border ${anomaly.severity === 'danger' ? 'bg-red-50 border-red-200' : 'bg-yellow-50 border-yellow-200'}`}>
+                                    <div className="flex items-start gap-3">
+                                        <span className="text-2xl">{anomaly.icon || '⚠️'}</span>
+                                        <div className="flex-1">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <h3 className={`font-semibold ${anomaly.severity === 'danger' ? 'text-red-800' : 'text-yellow-800'}`}>
+                                                    {anomaly.title || 'Alert'}
+                                                </h3>
+                                                {anomaly.amount > 0 && (
+                                                    <span className={`font-bold ${anomaly.severity === 'danger' ? 'text-red-700' : 'text-yellow-700'}`}>
+                                                        ₹{anomaly.amount.toLocaleString()}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className={`text-sm ${anomaly.severity === 'danger' ? 'text-red-600' : 'text-yellow-600'}`}>
+                                                {anomaly.message}
+                                            </p>
+
+                                            {/* Details */}
+                                            {anomaly.details && anomaly.details.length > 0 && (
+                                                <div className="mt-2 space-y-1">
+                                                    {anomaly.details.map((detail, i) => (
+                                                        <p key={i} className="text-xs text-gray-600">• {detail}</p>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {/* AI Solution */}
+                                            {anomaly.solution && (
+                                                <div className="mt-3 p-3 bg-white rounded-lg border border-gray-200">
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        <Lightbulb className="w-4 h-4 text-amber-500" />
+                                                        <span className="text-xs font-semibold text-gray-700">AI Recommendation</span>
+                                                    </div>
+                                                    <p className="text-sm text-gray-600">{anomaly.solution}</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+
+                            {anomalies.length === 0 && (
+                                <div className="text-center py-8">
+                                    <span className="text-4xl">✅</span>
+                                    <p className="text-gray-600 mt-2">No anomalies detected. Your business is healthy!</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-4 border-t border-gray-100">
+                            <button onClick={() => { setShowAnomalyModal(false); navigate('/ai-analysis'); }} className="w-full py-3 bg-amber-500 text-white rounded-xl font-medium hover:bg-amber-600 transition-colors">
+                                Ask AI for More Insights
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
