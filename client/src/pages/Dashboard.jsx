@@ -4,7 +4,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import {
     AlertTriangle, TrendingDown, Zap, LogOut, LayoutDashboard, Wallet,
     ArrowUpCircle, ArrowDownCircle, Upload, Sparkles, Settings,
-    Users, Bot, ArrowRight, X, Lightbulb, Info,
+    Users, Bot, ArrowRight, X, Lightbulb, Info, Edit2, Check,
     TrendingUp, Calendar, Activity, Clock, Target, Bell, Flame, Gauge
 } from 'lucide-react';
 import api from '../api/axios';
@@ -47,6 +47,10 @@ const Dashboard = () => {
     // POPUP MODAL STATES
     const [showRunwayModal, setShowRunwayModal] = useState(false);
     const [showAnomalyModal, setShowAnomalyModal] = useState(false);
+
+    // Cash edit state
+    const [isEditingCash, setIsEditingCash] = useState(false);
+    const [tempCash, setTempCash] = useState(currentCash);
 
     // Simulation states
     const [simInventoryDelay, setSimInventoryDelay] = useState(0);
@@ -450,7 +454,50 @@ const Dashboard = () => {
                         <div className="flex items-center gap-3">
                             <div className="text-right">
                                 <p className="text-xs text-gray-500">Current Cash</p>
-                                <p className="text-lg font-bold text-gray-900">₹{currentCash.toLocaleString()}</p>
+                                {isEditingCash ? (
+                                    <div className="flex items-center gap-1">
+                                        <span className="text-lg font-bold text-gray-900">₹</span>
+                                        <input
+                                            type="number"
+                                            value={tempCash}
+                                            onChange={(e) => setTempCash(Number(e.target.value))}
+                                            className="w-24 text-lg font-bold text-gray-900 border border-blue-300 rounded px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            autoFocus
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    setCurrentCash(tempCash);
+                                                    setIsEditingCash(false);
+                                                } else if (e.key === 'Escape') {
+                                                    setTempCash(currentCash);
+                                                    setIsEditingCash(false);
+                                                }
+                                            }}
+                                        />
+                                        <button
+                                            onClick={() => { setCurrentCash(tempCash); setIsEditingCash(false); }}
+                                            className="p-1 bg-green-500 text-white rounded hover:bg-green-600"
+                                        >
+                                            <Check className="w-3 h-3" />
+                                        </button>
+                                        <button
+                                            onClick={() => { setTempCash(currentCash); setIsEditingCash(false); }}
+                                            className="p-1 bg-gray-400 text-white rounded hover:bg-gray-500"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-1 group">
+                                        <p className="text-lg font-bold text-gray-900">₹{currentCash.toLocaleString()}</p>
+                                        <button
+                                            onClick={() => { setTempCash(currentCash); setIsEditingCash(true); }}
+                                            className="p-1 text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                                            title="Edit cash balance"
+                                        >
+                                            <Edit2 className="w-3 h-3" />
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                             <button onClick={() => navigate('/upload')} className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                                 <Upload className="w-4 h-4" />
