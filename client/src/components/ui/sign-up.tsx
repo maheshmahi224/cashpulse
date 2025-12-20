@@ -176,7 +176,7 @@ export const AuthComponent = ({ logo = <DefaultLogo />, brandName = "EaseMize", 
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [authStep, setAuthStep] = useState(mode === 'signup' ? "name" : "email");
+    const [authStep, setAuthStep] = useState<"name" | "email" | "password" | "confirmPassword">(mode === 'signup' ? "name" : "email");
     const [modalStatus, setModalStatus] = useState<'closed' | 'loading' | 'error' | 'success'>('closed');
     const [modalErrorMessage, setModalErrorMessage] = useState('');
     const confettiRef = useRef<ConfettiRef>(null);
@@ -437,7 +437,7 @@ export const AuthComponent = ({ logo = <DefaultLogo />, brandName = "EaseMize", 
                                     {authStep === 'email' && <BlurFade delay={0} inView={true} className="w-full">
                                         <div className="relative w-full">
                                             <AnimatePresence>
-                                                {authStep === "password" && <motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, delay: 0.4 }} className="absolute -top-6 left-4 z-10"><label className="text-xs text-muted-foreground font-semibold">Email</label></motion.div>}
+                                                {email.length > 0 && <motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, delay: 0.4 }} className="absolute -top-6 left-4 z-10"><label className="text-xs text-muted-foreground font-semibold">Email</label></motion.div>}
                                             </AnimatePresence>
                                             <div className="glass-input-wrap w-full"><div className="glass-input">
                                                 <span className="glass-input-text-area"></span>

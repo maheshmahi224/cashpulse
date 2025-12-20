@@ -115,6 +115,9 @@ const uploadReceivables = async (req, res) => {
         const receivables = data.map(row => ({
             user: userId,
             customerName: row['Customer Name'] || row['customerName'] || 'Customer',
+            customerEmail: row['Customer Email'] || row['customerEmail'] || '',
+            customerPhone: row['Customer Phone'] || row['customerPhone'] || '',
+            customerPhoto: row['Customer Photo'] || row['customerPhoto'] || '',
             invoiceDate: parseDate(row['Invoice Date'] || row['invoiceDate']),
             amountDue: Number(row['Amount Due'] || row['amountDue']) || 0,
             expectedPaymentDate: parseDate(row['Expected Payment Date'] || row['expectedPaymentDate']),

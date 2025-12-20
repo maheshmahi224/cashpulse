@@ -10,6 +10,15 @@ const receivableSchema = mongoose.Schema({
         type: String,
         required: true
     },
+    customerEmail: {
+        type: String
+    },
+    customerPhone: {
+        type: String
+    },
+    customerPhoto: {
+        type: String
+    },
     invoiceDate: {
         type: Date
     },

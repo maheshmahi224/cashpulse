@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, LayoutDashboard, Wallet, TrendingUp, TrendingDown, Upload as UploadIcon, Sparkles, Menu, X, FileSpreadsheet, Check, Settings } from 'lucide-react';
+import { LogOut, LayoutDashboard, Wallet, TrendingUp, TrendingDown, Upload as UploadIcon, Sparkles, Menu, X, FileSpreadsheet, Check, Settings, Zap, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
 
 const UploadDataPage = () => {
@@ -54,124 +54,127 @@ const UploadDataPage = () => {
     };
 
     const Sidebar = () => (
-        <aside className="w-64 bg-white border-r hidden md:flex flex-col p-6 gap-6 sticky top-0 h-screen shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-                <div className="bg-blue-600 text-white p-1.5 rounded-lg"><Wallet className="w-6 h-6" /></div>
-                <span className="text-xl font-bold">CashPulse</span>
+        <aside className="w-64 bg-white border-r hidden md:flex flex-col p-5 gap-6 sticky top-0 h-screen shadow-sm">
+            <div className="flex items-center gap-2.5 px-2">
+                <div className="bg-blue-600 text-white p-1.5 rounded-lg">
+                    <Wallet className="w-5 h-5" />
+                </div>
+                <span className="text-xl font-bold text-gray-900 tracking-tight">CashPulse</span>
             </div>
-            <nav className="flex flex-col gap-2">
-                <button onClick={() => navigate('/dashboard')} className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition-all text-left">
-                    <LayoutDashboard className="w-5 h-5" /> Dashboard
+            <nav className="flex flex-col gap-1">
+                <button onClick={() => navigate('/dashboard')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-all text-left">
+                    <LayoutDashboard className="w-4 h-4" /> <span className="text-sm font-medium">Dashboard</span>
                 </button>
-                <button onClick={() => navigate('/income')} className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition-all text-left">
-                    <TrendingUp className="w-5 h-5" /> Income
+                <button onClick={() => navigate('/income')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-all text-left">
+                    <TrendingUp className="w-4 h-4" /> <span className="text-sm font-medium">Income</span>
                 </button>
-                <button onClick={() => navigate('/expenses')} className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition-all text-left">
-                    <TrendingDown className="w-5 h-5" /> Expenses
+                <button onClick={() => navigate('/expenses')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-all text-left">
+                    <TrendingDown className="w-4 h-4" /> <span className="text-sm font-medium">Expenses</span>
                 </button>
-                <button onClick={() => navigate('/upload')} className="flex items-center gap-3 px-4 py-3 rounded-lg bg-blue-50 text-blue-600 font-medium">
-                    <UploadIcon className="w-5 h-5" /> Upload Data
+                <button onClick={() => navigate('/receivables')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-all text-left">
+                    <Zap className="w-4 h-4" /> <span className="text-sm font-medium">Due Payers</span>
                 </button>
-                <button onClick={() => navigate('/ai-analysis')} className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition-all text-left">
-                    <Sparkles className="w-5 h-5" /> AI Analysis
+                <button onClick={() => navigate('/upload')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-bold border border-blue-100 shadow-sm">
+                    <UploadIcon className="w-4 h-4" /> <span className="text-sm">Upload Data</span>
                 </button>
-                <button onClick={() => navigate('/settings')} className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700 transition-all text-left">
-                    <Settings className="w-5 h-5" /> Settings
+                <button onClick={() => navigate('/ai-analysis')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-all text-left">
+                    <Sparkles className="w-4 h-4" /> <span className="text-sm font-medium">AI Analysis</span>
+                </button>
+                <button onClick={() => navigate('/settings')} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-all text-left">
+                    <Settings className="w-4 h-4" /> <span className="text-sm font-medium">Settings</span>
                 </button>
             </nav>
-            <div className="mt-auto">
-                <button onClick={() => { if (window.confirm('Are you sure you want to logout?')) navigate('/'); }} className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-red-50 text-red-600 transition-all w-full">
-                    <LogOut className="w-5 h-5" /> Sign Out
+            <div className="mt-auto px-2">
+                <button onClick={() => { if (window.confirm('Are you sure you want to logout?')) navigate('/'); }} className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-red-50 text-red-500 transition-all w-full">
+                    <LogOut className="w-4 h-4" /> <span className="text-sm font-medium">Sign Out</span>
                 </button>
             </div>
         </aside>
     );
 
     const FileUploadCard = ({ title, type, file, onChange, status }) => (
-        <div className="p-6 rounded-2xl border bg-white shadow-sm">
+        <div className="p-5 rounded-xl border border-gray-100 bg-white shadow-sm hover:border-blue-100 transition-all">
             <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-                {status === 'success' && <Check className="w-6 h-6 text-green-600" />}
-                {status === 'error' && <span className="text-red-600 text-sm">Failed</span>}
+                <h3 className="text-sm font-bold text-gray-900 tracking-tight">{title}</h3>
+                {status === 'success' && <Check className="w-4 h-4 text-green-600" />}
+                {status === 'error' && <span className="text-red-500 font-black text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-red-50 rounded">Failed</span>}
             </div>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors cursor-pointer relative">
+            <div className="border border-dashed border-gray-200 rounded-lg p-6 text-center hover:bg-gray-50 transition-colors cursor-pointer relative group">
                 <input
                     type="file"
                     accept=".csv,.xlsx,.xls"
                     onChange={onChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
-                <FileSpreadsheet className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                <p className="text-sm text-gray-600 mb-1">
-                    {file ? file.name : 'Click to upload or drag and drop'}
+                <FileSpreadsheet className="w-8 h-8 text-gray-300 mx-auto mb-3 group-hover:scale-110 transition-transform" />
+                <p className="text-xs font-bold text-gray-600 mb-1">
+                    {file ? file.name : 'Choose File / Drag & Drop'}
                 </p>
-                <p className="text-xs text-gray-400">CSV or Excel files only</p>
+                <p className="text-[10px] text-gray-400 font-medium tracking-wide">XLSX or CSV structure preferred</p>
             </div>
         </div>
     );
 
     return (
-        <div className="min-h-screen w-full bg-gray-50 text-gray-900 flex">
+        <div className="min-h-screen w-full bg-[#fcfcfc] text-gray-900 flex">
             <Sidebar />
-            <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-between p-4 bg-white shadow-sm border-b">
-                <div className="flex items-center gap-2">
-                    <div className="bg-blue-600 text-white p-1.5 rounded-lg"><Wallet className="w-5 h-5" /></div>
-                    <span className="font-bold text-lg">CashPulse</span>
-                </div>
-                <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2">
-                    {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-                </button>
-            </div>
-            <main className="flex-1 p-4 md:p-8 mt-16 md:mt-0 overflow-y-auto bg-gray-50">
-                <div className="mb-8">
-                    <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Upload Business Data</h1>
-                    <p className="text-gray-600">Import your sales, expenses, inventory, and receivables data</p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                    <FileUploadCard title="Sales Data" type="sales" file={salesFile} onChange={(e) => handleFileChange('sales', e)} status={uploadStatus.sales} />
-                    <FileUploadCard title="Expenses Data" type="expenses" file={expensesFile} onChange={(e) => handleFileChange('expenses', e)} status={uploadStatus.expenses} />
-                    <FileUploadCard title="Inventory Data" type="inventory" file={inventoryFile} onChange={(e) => handleFileChange('inventory', e)} status={uploadStatus.inventory} />
-                    <FileUploadCard title="Receivables Data" type="receivables" file={receivablesFile} onChange={(e) => handleFileChange('receivables', e)} status={uploadStatus.receivables} />
-                </div>
-                <div className="flex justify-center">
-                    <button
-                        onClick={handleUploadAll}
-                        disabled={uploading || (!salesFile && !expensesFile && !inventoryFile && !receivablesFile)}
-                        className="px-8 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-semibold rounded-lg shadow-lg transition-colors flex items-center gap-3"
-                    >
-                        {uploading ? (
-                            <>
-                                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                Uploading...
-                            </>
-                        ) : (
-                            <>
-                                <UploadIcon className="w-5 h-5" />
-                                Upload All Files
-                            </>
-                        )}
-                    </button>
-                </div>
-                <div className="mt-12 p-6 rounded-2xl border bg-blue-50 border-blue-200">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">File Format Guidelines</h3>
-                    <ul className="space-y-2 text-sm text-gray-700">
-                        <li className="flex items-start gap-2">
-                            <span className="text-blue-600">•</span>
-                            <span><strong>Sales:</strong> Date, Amount, Description (optional)</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <span className="text-blue-600">•</span>
-                            <span><strong>Expenses:</strong> Date, Category, Amount, Description (optional)</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <span className="text-blue-600">•</span>
-                            <span><strong>Inventory:</strong> Item Name, Quantity, Reorder Cost, Expected Payment Date</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <span className="text-blue-600">•</span>
-                            <span><strong>Receivables:</strong> Customer Name, Amount Due, Expected Payment Date</span>
-                        </li>
-                    </ul>
+            <main className="flex-1 p-5 md:p-8 overflow-y-auto">
+                <div className="max-w-7xl mx-auto">
+                    <header className="mb-8 border-b border-gray-100 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Data Synchronizer</h1>
+                            <p className="text-sm text-gray-500 mt-1 uppercase tracking-wide font-medium">Integrated ledger ingestion portal.</p>
+                        </div>
+                        <button
+                            onClick={handleUploadAll}
+                            disabled={uploading || (!salesFile && !expensesFile && !inventoryFile && !receivablesFile)}
+                            className="px-6 py-2.5 bg-gray-900 hover:bg-black disabled:bg-gray-200 text-white text-[10px] font-black uppercase tracking-widest rounded-lg shadow-lg transition-all flex items-center justify-center gap-3"
+                        >
+                            {uploading ? (
+                                <>
+                                    <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <UploadIcon className="w-3 h-3" />
+                                    Synchronize Ledger
+                                </>
+                            )}
+                        </button>
+                    </header>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                        <FileUploadCard title="Internal Sales" type="sales" file={salesFile} onChange={(e) => handleFileChange('sales', e)} status={uploadStatus.sales} />
+                        <FileUploadCard title="Expense Distributions" type="expenses" file={expensesFile} onChange={(e) => handleFileChange('expenses', e)} status={uploadStatus.expenses} />
+                        <FileUploadCard title="Asset / Inventory" type="inventory" file={inventoryFile} onChange={(e) => handleFileChange('inventory', e)} status={uploadStatus.inventory} />
+                        <FileUploadCard title="Receivables Ledger" type="receivables" file={receivablesFile} onChange={(e) => handleFileChange('receivables', e)} status={uploadStatus.receivables} />
+                    </div>
+
+                    <div className="p-6 rounded-xl border border-gray-100 bg-white shadow-sm relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform">
+                            <Zap className="w-16 h-16 text-blue-600" />
+                        </div>
+                        <h3 className="text-sm font-bold text-gray-900 mb-6 tracking-tight">Structural Constraints</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div className="space-y-2">
+                                <div className="text-[10px] font-black text-blue-600 uppercase tracking-widest border-b border-blue-100 pb-1">Sales</div>
+                                <p className="text-[11px] font-bold text-gray-500 leading-relaxed uppercase tracking-wide">Date, Amount, Reference</p>
+                            </div>
+                            <div className="space-y-2">
+                                <div className="text-[10px] font-black text-red-600 uppercase tracking-widest border-b border-red-100 pb-1">Expenses</div>
+                                <p className="text-[11px] font-bold text-gray-500 leading-relaxed uppercase tracking-wide">Date, Category, Amount, Ref</p>
+                            </div>
+                            <div className="space-y-2">
+                                <div className="text-[10px] font-black text-orange-600 uppercase tracking-widest border-b border-orange-100 pb-1">Inventory</div>
+                                <p className="text-[11px] font-bold text-gray-500 leading-relaxed uppercase tracking-wide">Item, Quantity, Cost, Due Date</p>
+                            </div>
+                            <div className="space-y-2">
+                                <div className="text-[10px] font-black text-purple-600 uppercase tracking-widest border-b border-purple-100 pb-1">Receivables</div>
+                                <p className="text-[11px] font-bold text-gray-500 leading-relaxed uppercase tracking-wide">Client, Amount, Expected Payment</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </main>
         </div>

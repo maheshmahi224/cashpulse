@@ -7,6 +7,7 @@ import ExpensesPage from './pages/ExpensesPage';
 import UploadDataPage from './pages/UploadDataPage';
 import AIAnalysisPage from './pages/AIAnalysisPage';
 import SettingsPage from './pages/SettingsPage';
+import ReceivablesPage from './pages/ReceivablesPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import AuthContext from './contexts/AuthContext';
@@ -61,6 +62,11 @@ function App() {
           <Route path="/settings" element={
             <ProtectedRoute>
               <SettingsPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/receivables" element={
+            <ProtectedRoute>
+              <ReceivablesPage />
             </ProtectedRoute>
           } />
           <Route path="/forecast" element={
