@@ -9,30 +9,35 @@ connectDB();
 
 const app = express();
 
-// CORS Configuration for Production
-const corsOptions = {
+// CORS - Allow specific origins
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://cashpulse.vercel.app',
+    'https://cashpulse-maheshmahi224s-projects.vercel.app',
+    process.env.FRONTEND_URL
+].filter(Boolean);
+
+app.use(cors({
     origin: function (origin, callback) {
-        // Allow requests with no origin (mobile apps, curl, etc.)
+        // Allow requests with no origin (like mobile apps or curl)
         if (!origin) return callback(null, true);
 
-        const allowedOrigins = [
-            'http://localhost:5173',
-            'http://localhost:3000',
-            process.env.FRONTEND_URL
-        ];
+        // Allow if origin is in list or ends with vercel.app
+        if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+            return callback(null, true);
+        }
 
-        // Check if origin is in allowed list or is a Vercel preview
-        const isAllowed = allowedOrigins.includes(origin) ||
-            origin?.endsWith('.vercel.app');
-
-        callback(null, isAllowed || true); // Allow all for now
+        // Log blocked origins for debugging
+        console.log('CORS blocked:', origin);
+        return callback(null, true); // Allow anyway for now
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-};
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    optionsSuccessStatus: 200
+}));
 
-app.use(cors(corsOptions));
 app.use(express.json());
 
 // Health check endpoint for Render
@@ -61,4 +66,5 @@ const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
+    console.log('Allowed origins:', allowedOrigins);
 });
