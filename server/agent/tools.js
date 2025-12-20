@@ -22,11 +22,18 @@ const getSalesData = async () => {
     };
 };
 
-// Tool: Get Expenses Summary
+// Tool: Get Expenses Summary with Averages
 const getExpensesData = async () => {
     const expenses = await Expense.find({}).sort({ date: -1 }).lean();
     const total = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
     const count = expenses.length;
+    const averageExpense = count > 0 ? Math.round(total / count) : 0;
+    const dailyAverage = Math.round(total / 30);
+
+    // Find min and max
+    const amounts = expenses.map(e => e.amount || 0);
+    const maxExpense = Math.max(...amounts, 0);
+    const minExpense = Math.min(...amounts.filter(a => a > 0), 0);
 
     // Group by category
     const byCategory = {};
@@ -38,15 +45,20 @@ const getExpensesData = async () => {
     const topCategories = Object.entries(byCategory)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 5)
-        .map(([cat, amt]) => `${cat}: ₹${amt.toLocaleString()}`);
+        .map(([cat, amt]) => ({ category: cat, amount: amt }));
 
     return {
         name: 'getExpensesData',
         result: {
             totalExpenses: total,
             transactionCount: count,
+            averageExpense: averageExpense,
+            dailyAverage: dailyAverage,
+            maxExpense: maxExpense,
+            minExpense: minExpense,
             byCategory,
-            formatted: `Total Expenses: ₹${total.toLocaleString()} from ${count} transactions. Top categories: ${topCategories.join(', ')}`
+            topCategories,
+            formatted: `EXPENSE SUMMARY: Total: ₹${total.toLocaleString()} | Count: ${count} | Average per expense: ₹${averageExpense.toLocaleString()} | Daily average: ₹${dailyAverage.toLocaleString()} | Highest: ₹${maxExpense.toLocaleString()} | Lowest: ₹${minExpense.toLocaleString()}`
         }
     };
 };

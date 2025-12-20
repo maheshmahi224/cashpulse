@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     LogOut, LayoutDashboard, Wallet, TrendingUp, TrendingDown,
@@ -110,6 +110,14 @@ const AIAnalysisPage = () => {
         setLoading(false);
     };
 
+    // Auto-scroll to bottom when new message is added
+    const chatContainerRef = useRef(null);
+    useEffect(() => {
+        if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
+    }, [chatHistory, loading]);
+
     const parseContent = (text) => {
         if (!text) return null;
         const lines = text.split('\n');
@@ -181,9 +189,9 @@ const AIAnalysisPage = () => {
             {/* Two Column Layout */}
             <div className="flex-1 flex">
                 {/* Left: Chat Column */}
-                <div className="flex-1 flex flex-col border-r border-gray-100">
-                    {/* Chat Header */}
-                    <div className="p-4 border-b border-gray-100 bg-white flex items-center justify-between">
+                <div className="flex-1 flex flex-col border-r border-gray-100 lg:mr-80">
+                    {/* Chat Header - FIXED at top */}
+                    <div className="fixed top-0 left-56 right-80 p-4 border-b border-gray-100 bg-white flex items-center justify-between z-10">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-xl shadow-lg">
                                 <Bot className="w-5 h-5" />
@@ -194,14 +202,15 @@ const AIAnalysisPage = () => {
                             </div>
                         </div>
                         {chatHistory.length > 0 && (
-                            <button onClick={() => { setChatHistory([]); setActiveSteps([]); setToolsUsed([]); setDuration(null); }} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                                <RefreshCw className="w-4 h-4 text-gray-400" />
+                            <button onClick={() => { setChatHistory([]); setActiveSteps([]); setToolsUsed([]); setDuration(null); }} className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                                <RefreshCw className="w-4 h-4 text-gray-600" />
+                                <span className="text-sm font-medium text-gray-600">New Chat</span>
                             </button>
                         )}
                     </div>
 
-                    {/* Chat Messages */}
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {/* Chat Messages - scrollable area with padding for fixed header and input */}
+                    <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 pt-20 pb-24">
                         {chatHistory.length === 0 && (
                             <div className="h-full flex flex-col items-center justify-center text-center p-6">
                                 <div className="p-4 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-xl mb-4">
@@ -253,8 +262,8 @@ const AIAnalysisPage = () => {
                         {chatHistory.map((msg, idx) => (
                             <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                                 <div className={`max-w-[85%] ${msg.role === 'user'
-                                        ? 'bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-2xl rounded-br-md p-4 shadow-lg'
-                                        : 'bg-white border border-gray-200 rounded-2xl rounded-bl-md p-4 shadow-sm'
+                                    ? 'bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-2xl rounded-br-md p-4 shadow-lg'
+                                    : 'bg-white border border-gray-200 rounded-2xl rounded-bl-md p-4 shadow-sm'
                                     }`}>
                                     {msg.role === 'ai' ? (
                                         <>
@@ -302,9 +311,9 @@ const AIAnalysisPage = () => {
                         )}
                     </div>
 
-                    {/* Chat Input */}
-                    <div className="p-4 border-t border-gray-100 bg-white">
-                        <div className="flex items-center gap-2 bg-gray-50 rounded-xl p-2 border border-gray-100 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+                    {/* Chat Input - FIXED at bottom */}
+                    <div className="fixed bottom-0 left-56 right-80 p-4 border-t border-gray-100 bg-white z-10">
+                        <div className="flex items-center gap-2 bg-gray-50 rounded-xl p-2 border border-gray-100 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100 transition-all max-w-4xl mx-auto">
                             <Search className="w-4 h-4 text-gray-400 ml-2" />
                             <input
                                 type="text"
@@ -326,9 +335,9 @@ const AIAnalysisPage = () => {
                     </div>
                 </div>
 
-                {/* Right: Agent Status Column */}
-                <div className="w-80 bg-white p-5 hidden lg:block overflow-y-auto">
-                    <div className="sticky top-0">
+                {/* Right: Agent Status Column - FIXED */}
+                <div className="w-80 bg-white hidden lg:block fixed right-0 top-0 h-screen border-l border-gray-100 overflow-y-auto p-5">
+                    <div>
                         {/* Agent Status Header */}
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="text-sm font-bold text-gray-900">Agent Status</h3>
@@ -360,8 +369,8 @@ const AIAnalysisPage = () => {
                                                 <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                                             )}
                                             <span className={`text-xs font-medium ${step.status === 'done' ? 'text-gray-600' :
-                                                    step.status === 'error' ? 'text-red-600' :
-                                                        'text-blue-600'
+                                                step.status === 'error' ? 'text-red-600' :
+                                                    'text-blue-600'
                                                 }`}>
                                                 {step.message}
                                             </span>

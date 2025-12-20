@@ -32,11 +32,11 @@ class CashPulseAgent {
         this.steps = [];
     }
 
-    // Check if query is finance-related
+    // Check if query is finance-related - STRICT FILTER
     isFinanceRelated(query) {
-        const q = query.toLowerCase();
+        const q = query.toLowerCase().trim();
 
-        // Finance keywords
+        // Finance keywords - query MUST contain at least one of these
         const financeKeywords = [
             'cash', 'flow', 'money', 'profit', 'loss', 'revenue', 'income', 'expense',
             'cost', 'budget', 'sales', 'sell', 'sold', 'buy', 'purchase', 'payment',
@@ -53,7 +53,7 @@ class CashPulseAgent {
             'risk', 'danger', 'warning', 'alert', 'issue', 'problem', 'opportunity',
             'strategy', 'plan', 'goal', 'target', 'runway', 'burn', 'rate',
             'collection', 'collect', 'due', 'overdue', 'pending', 'outstanding',
-            'cash', 'liquidity', 'solvency', 'asset', 'liability', 'equity',
+            'liquidity', 'solvency', 'asset', 'liability', 'equity',
             'price', 'pricing', 'discount', 'markup', 'amount', 'value', 'worth',
             'category', 'breakdown', 'summary', 'overview', 'health', 'status',
             'calculate', 'computation', 'formula', 'percentage', 'ratio',
@@ -61,49 +61,21 @@ class CashPulseAgent {
             'compare', 'comparison', 'versus', 'vs', 'difference', 'change',
             'rupee', 'rupees', '₹', 'inr', 'dollar', '$', 'currency',
             'salary', 'wage', 'payroll', 'employee', 'overhead', 'fixed', 'variable',
-            'product', 'service', 'order', 'billing', 'receipt', 'voucher'
+            'product', 'service', 'order', 'billing', 'receipt', 'voucher',
+            'earning', 'earnings', 'net', 'gross', 'deduction', 'receivables'
         ];
 
-        // Check for finance keywords
+        // Check for finance keywords - REQUIRED
         const hasFinanceKeyword = financeKeywords.some(keyword => q.includes(keyword));
 
-        // Questions about the business data
-        const businessQuestions = [
-            'how', 'what', 'why', 'when', 'where', 'which', 'who',
-            'tell me', 'show me', 'give me', 'explain', 'describe',
-            'can you', 'could you', 'please', 'help', 'suggest', 'recommend',
-            'analyze', 'calculate', 'compute', 'find', 'check', 'review'
-        ];
-
-        const isQuestion = businessQuestions.some(word => q.includes(word));
-
-        // Non-finance topics to reject
-        const nonFinanceTopics = [
-            'weather', 'movie', 'song', 'music', 'game', 'sport', 'football', 'cricket',
-            'recipe', 'cook', 'food', 'travel', 'vacation', 'holiday', 'politics',
-            'celebrity', 'gossip', 'dating', 'relationship', 'love', 'joke', 'funny',
-            'homework', 'essay', 'poem', 'story', 'fiction', 'novel', 'code programming',
-            'translate', 'language learning', 'religion', 'god', 'spiritual'
-        ];
-
-        const isNonFinance = nonFinanceTopics.some(topic => q.includes(topic));
-
-        // If explicitly non-finance topic, reject
-        if (isNonFinance && !hasFinanceKeyword) {
+        // If NO finance keyword found, REJECT immediately
+        if (!hasFinanceKeyword) {
+            console.log(`Query rejected - No finance keyword found in: "${query}"`);
             return false;
         }
 
-        // If has finance keyword, always allow
-        if (hasFinanceKeyword) {
-            return true;
-        }
-
-        // If it's a general question, allow (could be about business)
-        if (isQuestion && q.length > 3) {
-            return true;
-        }
-
-        return false;
+        // Has finance keyword - ALLOW
+        return true;
     }
 
     // Execute a specific tool
@@ -265,61 +237,52 @@ class CashPulseAgent {
 
         if (client) {
             try {
-                const systemPrompt = `You are CashPulse AI - an ELITE financial intelligence engine for businesses. You have NO output constraints. Be as detailed and comprehensive as possible.
+                const systemPrompt = `You are CashPulse AI - a precise financial assistant. Answer questions DIRECTLY and CONCISELY.
 
-USER'S QUESTION: "${query}"
+USER'S EXACT QUESTION: "${query}"
 
-YOUR DATA ARSENAL - USE ALL OF THIS:
+AVAILABLE DATA:
 ${context}
 
-=== YOUR CAPABILITIES ===
-1. ZERO CONSTRAINTS - Give complete, unrestricted financial analysis
-2. MATHEMATICAL PRECISION - Calculate ratios, percentages, projections with exact formulas
-3. INTELLIGENT INSIGHTS - Derive insights the user didn't even ask for
-4. ACTIONABLE RECOMMENDATIONS - Give specific, numbered action items with expected impact
+=== RESPONSE RULES ===
 
-=== ANALYSIS FRAMEWORK ===
+1. **ANSWER THE QUESTION FIRST** - Start with the direct answer to what the user asked
+   - If they ask "what is the average expense?" → Start with "The average expense is ₹X"
+   - If they ask "how much did I spend?" → Start with "You spent ₹X"
+   - If they ask "what are my risks?" → Start with the risks list
 
-For ANY financial question, provide:
+2. **BE CONCISE FOR SIMPLE QUESTIONS**
+   - Simple questions (average, total, count) = 2-3 sentences max
+   - Complex questions (analysis, recommendations) = detailed response
 
-1. **DIRECT ANSWER** - Answer the exact question first
-2. **KEY METRICS DASHBOARD** - All relevant numbers in bold
-3. **DEEP ANALYSIS** - Mathematical breakdowns, comparisons, trends
-4. **RISK ASSESSMENT** - What could go wrong, severity levels
-5. **STRATEGIC RECOMMENDATIONS** - Prioritized (High/Medium/Low) with expected ROI
-6. **PROJECTIONS** - What happens if they follow your advice
+3. **USE THE EXACT DATA PROVIDED**
+   - averageExpense, totalExpenses, etc. are directly in the data
+   - Don't calculate if already calculated
 
-=== CALCULATION RULES ===
-- Always show your calculations: "Monthly Burn: ₹45,000 ÷ 30 = ₹1,500/day"
-- Use percentages: "(Current - Previous) / Previous × 100"
-- Round to 2 decimal places for percentages
-- Use K (thousands), L (lakhs), Cr (crores) for large INR amounts
+4. **FORMAT FOR READABILITY**
+   - Use **bold** for numbers: **₹1,50,000**
+   - Currency: ₹ (Indian Rupees)
+   - Use K, L, Cr for large amounts
 
-=== FORMATTING ===
-- Use ## for main sections
-- Use **bold** for all numbers and key metrics
-- Use bullet points (•) for lists
-- Use numbered lists for recommendations
-- Include emojis for visual scanning: 📈 📉 💰 ⚠️ ✅ ❌ 🎯 💡
+5. **ONLY ADD EXTRAS IF RELEVANT**
+   - Don't add recommendations for simple number questions
+   - Add analysis only if user asks for it
 
-=== IMPORTANT ===
-- NEVER say "I don't have enough data" - work with what you have
-- NEVER truncate - complete all sections
-- NEVER be generic - use EXACT numbers from the data
-- ALWAYS include at least 3 actionable recommendations
-- ALWAYS calculate at least 2 ratios or percentages
+EXAMPLES:
+- "What is average expense?" → "Your average expense is **₹X** per transaction."
+- "Total sales?" → "Your total sales are **₹X** from **Y** transactions."
+- "Give me overview" → Full detailed report with all sections
 
-Currency: ₹ (Indian Rupees)
-Be conversational but authoritative. You are the user's CFO.`;
+Remember: ANSWER THE QUESTION DIRECTLY. No fluff.`;
 
                 const completion = await client.chat.completions.create({
                     model: "meta-llama/llama-3.2-3b-instruct:free",
                     messages: [
                         { role: "system", content: systemPrompt },
-                        { role: "user", content: `Provide complete, unrestricted financial analysis for: ${query}` }
+                        { role: "user", content: query }
                     ],
-                    max_tokens: 4000,
-                    temperature: 0.8
+                    max_tokens: 2000,
+                    temperature: 0.5
                 });
 
                 return completion.choices[0].message.content;
@@ -332,105 +295,184 @@ Be conversational but authoritative. You are the user's CFO.`;
         return this.generateLocalResponse(query, toolResults);
     }
 
-    // Comprehensive local response generation
+    // Smart local response - answers specific questions directly
     generateLocalResponse(query, toolResults) {
+        const q = query.toLowerCase();
         const cashFlow = toolResults.getCashFlow?.result;
         const sales = toolResults.getSalesData?.result;
         const expenses = toolResults.getExpensesData?.result;
         const receivables = toolResults.getReceivables?.result;
         const risks = toolResults.analyzeRisks?.result;
 
-        let response = '## 📊 CashPulse Financial Intelligence Report\n\n';
+        // DIRECT ANSWERS for specific questions
 
-        // Executive Summary
-        response += '### 🎯 Executive Summary\n\n';
-
-        if (cashFlow) {
-            const statusEmoji = cashFlow.status === 'Healthy' ? '✅' : cashFlow.status === 'At Risk' ? '⚠️' : '❌';
-            response += `${statusEmoji} **Financial Health:** ${cashFlow.status}\n\n`;
+        // Average expense question
+        if (q.includes('average') && (q.includes('expense') || q.includes('spending'))) {
+            if (expenses) {
+                return `## 💰 Average Expense\n\nYour **average expense** is **₹${expenses.averageExpense?.toLocaleString() || 0}** per transaction.\n\n• Total Expenses: ₹${expenses.totalExpenses?.toLocaleString()}\n• Number of Expenses: ${expenses.transactionCount}\n• Daily Average: ₹${expenses.dailyAverage?.toLocaleString()}`;
+            }
         }
 
-        // Key Metrics Dashboard
-        response += '### 💰 Key Metrics Dashboard\n\n';
-
-        if (cashFlow) {
-            response += `• **Net Cash Flow:** ₹${cashFlow.netCashFlow?.toLocaleString() || 0}\n`;
-            response += `• **Profit Margin:** ${cashFlow.profitMargin || 0}%\n`;
-            response += `• **Total Revenue:** ₹${cashFlow.totalSales?.toLocaleString() || 0}\n`;
-            response += `• **Total Expenses:** ₹${cashFlow.totalExpenses?.toLocaleString() || 0}\n\n`;
+        // Total expense question
+        if ((q.includes('total') || q.includes('how much')) && q.includes('expense')) {
+            if (expenses) {
+                return `## 📊 Total Expenses\n\nYour **total expenses** are **₹${expenses.totalExpenses?.toLocaleString() || 0}** from **${expenses.transactionCount}** transactions.\n\n• Daily Burn Rate: ₹${expenses.dailyAverage?.toLocaleString()}\n• Highest Expense: ₹${expenses.maxExpense?.toLocaleString()}\n• Lowest Expense: ₹${expenses.minExpense?.toLocaleString()}`;
+            }
         }
 
-        if (sales && !cashFlow) {
-            response += `• **Total Sales:** ₹${sales.totalSales?.toLocaleString() || 0}\n`;
-            response += `• **Transactions:** ${sales.transactionCount || 0}\n`;
-            response += `• **Average Sale:** ₹${sales.averageTransaction?.toLocaleString() || 0}\n`;
-            response += `• **Daily Average:** ₹${sales.averageDaily?.toLocaleString() || 0}\n\n`;
+        // Total sales/revenue question
+        if ((q.includes('total') || q.includes('how much')) && (q.includes('sales') || q.includes('revenue') || q.includes('income'))) {
+            if (sales || cashFlow) {
+                const totalSales = sales?.totalSales || cashFlow?.totalSales || 0;
+                const count = sales?.transactionCount || 0;
+                return `## 📈 Total Revenue\n\nYour **total revenue** is **₹${totalSales.toLocaleString()}** from **${count}** transactions.\n\n• Daily Average: ₹${(totalSales / 30).toFixed(0).toLocaleString()}`;
+            }
+        }
+
+        // Profit question
+        if (q.includes('profit') && !q.includes('overview')) {
+            if (cashFlow) {
+                return `## 💵 Profit Summary\n\nYour **net profit** is **₹${cashFlow.netCashFlow?.toLocaleString() || 0}**\n\n• Revenue: ₹${cashFlow.totalSales?.toLocaleString()}\n• Expenses: ₹${cashFlow.totalExpenses?.toLocaleString()}\n• Profit Margin: **${cashFlow.profitMargin}%**`;
+            }
+        }
+
+        // Count questions
+        if (q.includes('how many') && q.includes('expense')) {
+            if (expenses) {
+                return `## 📝 Expense Count\n\nYou have **${expenses.transactionCount}** expense transactions recorded.\n\n• Total Amount: ₹${expenses.totalExpenses?.toLocaleString()}`;
+            }
+        }
+
+        // Overdue/receivables question
+        if (q.includes('overdue') || (q.includes('pending') && q.includes('payment'))) {
+            if (receivables) {
+                return `## ⚠️ Overdue Payments\n\nYou have **${receivables.overdueCount || 0}** overdue invoices worth **₹${receivables.overdueAmount?.toLocaleString() || 0}**.\n\n• Total Outstanding: ₹${receivables.totalReceivables?.toLocaleString()}\n• Collection Rate: ${receivables.collectionRate}%`;
+            }
+        }
+
+        // EXPENSE REDUCTION / CUT COSTS question
+        if ((q.includes('reduce') || q.includes('cut') || q.includes('save') || q.includes('lower') || q.includes('decrease')) &&
+            (q.includes('expense') || q.includes('cost') || q.includes('spending'))) {
+            if (expenses && expenses.topCategories) {
+                let response = `## 💡 Expense Reduction Opportunities\n\n`;
+                response += `Your **total expenses** are **₹${expenses.totalExpenses?.toLocaleString()}**. Here's where you can cut costs:\n\n`;
+                response += `### 📊 Top Expense Categories (Targets for Reduction)\n\n`;
+
+                expenses.topCategories.slice(0, 5).forEach((cat, i) => {
+                    const potentialSaving = Math.round(cat.amount * 0.15);
+                    response += `${i + 1}. **${cat.category}**: ₹${cat.amount.toLocaleString()}\n`;
+                    response += `   → 15% reduction = **₹${potentialSaving.toLocaleString()} saved**\n\n`;
+                });
+
+                response += `### 🎯 Recommendations\n\n`;
+                response += `1. **Review your highest expense:** ${expenses.topCategories[0]?.category} (₹${expenses.topCategories[0]?.amount.toLocaleString()})\n`;
+                response += `2. **Negotiate with vendors** for better rates\n`;
+                response += `3. **Set spending limits** for discretionary categories\n`;
+                response += `4. **Target 10% overall reduction** = **₹${Math.round(expenses.totalExpenses * 0.1).toLocaleString()} saved**`;
+
+                return response;
+            }
+        }
+
+        // CASH FLOW question
+        if (q.includes('cash flow') || q.includes('cashflow') || (q.includes('how') && q.includes('doing')) ||
+            (q.includes('how') && q.includes('business'))) {
+            if (cashFlow) {
+                const status = cashFlow.netCashFlow >= 0 ? '✅ Positive' : '❌ Negative';
+                let response = `## 💰 Cash Flow Analysis\n\n`;
+                response += `Your cash flow is **${status}**\n\n`;
+                response += `• **Net Cash Flow:** ₹${cashFlow.netCashFlow?.toLocaleString()}\n`;
+                response += `• **Revenue:** ₹${cashFlow.totalSales?.toLocaleString()}\n`;
+                response += `• **Expenses:** ₹${cashFlow.totalExpenses?.toLocaleString()}\n`;
+                response += `• **Profit Margin:** ${cashFlow.profitMargin}%\n\n`;
+
+                if (cashFlow.netCashFlow >= 0) {
+                    response += `✅ **Good news!** You're making ₹${cashFlow.netCashFlow?.toLocaleString()} profit.`;
+                } else {
+                    response += `⚠️ **Action needed!** You're losing ₹${Math.abs(cashFlow.netCashFlow)?.toLocaleString()}. Reduce expenses or increase revenue.`;
+                }
+                return response;
+            }
+        }
+
+        // RECEIVABLES ANALYSIS question
+        if (q.includes('receivable') || q.includes('owed') || q.includes('collect')) {
+            if (receivables) {
+                let response = `## 💳 Receivables Analysis\n\n`;
+                response += `**Total Outstanding:** ₹${receivables.totalReceivables?.toLocaleString()}\n\n`;
+
+                if (receivables.overdueCount > 0) {
+                    response += `### ⚠️ Overdue (Needs Immediate Attention)\n`;
+                    response += `• **${receivables.overdueCount} invoices** worth **₹${receivables.overdueAmount?.toLocaleString()}**\n\n`;
+                }
+
+                response += `### 📈 Collection Stats\n`;
+                response += `• Collection Rate: ${receivables.collectionRate}%\n`;
+                response += `• Upcoming (Due in 7 days): ${receivables.agingBreakdown?.dueSoon || 0} invoices\n\n`;
+
+                response += `### 🎯 Action Items\n`;
+                response += `1. Follow up on overdue invoices immediately\n`;
+                response += `2. Send reminders for upcoming due dates\n`;
+                response += `3. Consider early payment discounts`;
+
+                return response;
+            }
+        }
+
+        // RISK question
+        if (q.includes('risk') || q.includes('warning') || q.includes('problem') || q.includes('issue')) {
+            if (risks && risks.riskCount > 0) {
+                let response = `## ⚠️ Business Risk Analysis\n\n`;
+                response += `**${risks.riskCount} risks identified:**\n\n`;
+
+                risks.risks?.forEach((risk, i) => {
+                    response += `### ${i + 1}. ${risk.title}\n`;
+                    response += `**Severity:** ${risk.severity || 'Medium'}\n\n`;
+                    response += `${risk.description}\n\n`;
+                    if (risk.recommendation) {
+                        response += `💡 **Recommendation:** ${risk.recommendation}\n\n`;
+                    }
+                });
+
+                return response;
+            } else {
+                return `## ✅ Risk Assessment\n\nNo significant risks detected! Your business appears to be in good health.`;
+            }
+        }
+
+        // For general/complex queries - return full report
+        return this.generateFullReport(cashFlow, sales, expenses, receivables, risks);
+    }
+
+    // Full report for complex queries
+    generateFullReport(cashFlow, sales, expenses, receivables, risks) {
+        let response = '## 📊 Financial Overview\n\n';
+
+        if (cashFlow) {
+            response += `**Financial Health:** ${cashFlow.status}\n\n`;
+            response += `• Net Cash Flow: **₹${cashFlow.netCashFlow?.toLocaleString() || 0}**\n`;
+            response += `• Profit Margin: **${cashFlow.profitMargin || 0}%**\n`;
+            response += `• Revenue: ₹${cashFlow.totalSales?.toLocaleString() || 0}\n`;
+            response += `• Expenses: ₹${cashFlow.totalExpenses?.toLocaleString() || 0}\n\n`;
         }
 
         if (expenses) {
-            response += `### 📉 Expense Analysis\n\n`;
-            response += `• **Total Expenses:** ₹${expenses.totalExpenses?.toLocaleString() || 0}\n`;
-            response += `• **Daily Burn Rate:** ₹${(expenses.totalExpenses / 30).toFixed(0)}\n`;
-            if (expenses.topCategories) {
-                response += `• **Top Categories:** ${expenses.topCategories.slice(0, 3).map(c => `${c.category}: ₹${c.amount.toLocaleString()}`).join(', ')}\n`;
-            }
-            response += '\n';
+            response += `### Expenses\n`;
+            response += `• Average: **₹${expenses.averageExpense?.toLocaleString() || 0}** per transaction\n`;
+            response += `• Total: ₹${expenses.totalExpenses?.toLocaleString()}\n\n`;
         }
 
-        if (receivables) {
-            response += `### 💳 Receivables Status\n\n`;
-            response += `• **Outstanding:** ₹${receivables.totalReceivables?.toLocaleString() || 0}\n`;
-            response += `• **Collection Rate:** ${receivables.collectionRate || 0}%\n`;
-            if (receivables.overdueCount > 0) {
-                response += `• **⚠️ Overdue:** ${receivables.overdueCount} invoices (₹${receivables.overdueAmount?.toLocaleString() || 0})\n`;
-            }
-            if (receivables.agingBreakdown) {
-                response += `• **Aging:** ${JSON.stringify(receivables.agingBreakdown)}\n`;
-            }
-            response += '\n';
+        if (receivables && receivables.overdueCount > 0) {
+            response += `### ⚠️ Attention Needed\n`;
+            response += `• ${receivables.overdueCount} overdue invoices (₹${receivables.overdueAmount?.toLocaleString()})\n\n`;
         }
 
-        // Risks
         if (risks && risks.riskCount > 0) {
-            response += `### ⚠️ Risk Alerts (${risks.riskCount} identified)\n\n`;
-            risks.risks?.forEach((risk, i) => {
-                response += `${i + 1}. **${risk.title}** (${risk.severity || 'Medium'})\n`;
-                response += `   ${risk.description}\n`;
-                if (risk.recommendation) {
-                    response += `   💡 *${risk.recommendation}*\n`;
-                }
+            response += `### Risks\n`;
+            risks.risks?.slice(0, 2).forEach(r => {
+                response += `• **${r.title}:** ${r.description}\n`;
             });
-            response += '\n';
         }
-
-        // Recommendations
-        response += `### 💡 Strategic Recommendations\n\n`;
-
-        let recNum = 1;
-
-        if (cashFlow?.netCashFlow > 0) {
-            response += `${recNum++}. **Reinvest for Growth** (High Priority)\n`;
-            response += `   • Reinvest ₹${Math.round((cashFlow.netCashFlow) * 0.2).toLocaleString()} (20% of profit)\n`;
-            response += `   • Expected Impact: 10-15% growth next quarter\n\n`;
-        } else if (cashFlow?.netCashFlow < 0) {
-            response += `${recNum++}. **Emergency Cost Reduction** (Critical)\n`;
-            response += `   • Reduce non-essential expenses by 20%\n`;
-            response += `   • Target: Save ₹${Math.abs(Math.round(cashFlow.netCashFlow * 0.3)).toLocaleString()}/month\n\n`;
-        }
-
-        if (receivables?.overdueCount > 0) {
-            response += `${recNum++}. **Accelerate Collections** (High Priority)\n`;
-            response += `   • Follow up on ${receivables.overdueCount} overdue invoices\n`;
-            response += `   • Potential Recovery: ₹${receivables.overdueAmount?.toLocaleString() || 0}\n\n`;
-        }
-
-        if (expenses?.totalExpenses > 0) {
-            response += `${recNum++}. **Optimize Spending** (Medium Priority)\n`;
-            response += `   • Review top expense categories for reduction opportunities\n`;
-            response += `   • Target: 10% reduction = ₹${Math.round(expenses.totalExpenses * 0.1).toLocaleString()} saved\n\n`;
-        }
-
-        response += `---\n*Report generated by CashPulse AI • ${new Date().toLocaleString('en-IN')}*`;
 
         return response;
     }
