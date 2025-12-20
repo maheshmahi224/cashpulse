@@ -5,7 +5,7 @@ import {
     AlertTriangle, TrendingDown, Zap, LogOut, LayoutDashboard, Wallet,
     ArrowUpCircle, ArrowDownCircle, Upload, Sparkles, Settings,
     Users, Bot, ArrowRight,
-    TrendingUp, Calendar, Activity
+    TrendingUp, Calendar, Activity, Clock, Target, Bell, Flame, Gauge
 } from 'lucide-react';
 import api from '../api/axios';
 import AuthContext from '../contexts/AuthContext';
@@ -37,6 +37,12 @@ const Dashboard = () => {
         expensesCount: 0
     });
     const [alerts, setAlerts] = useState([]);
+
+    // NEW: Additional feature states
+    const [weeklyComparison, setWeeklyComparison] = useState({ thisWeek: 0, lastWeek: 0, change: 0 });
+    const [healthScore, setHealthScore] = useState(75);
+    const [anomalies, setAnomalies] = useState([]);
+    const [monthlyGoal, setMonthlyGoal] = useState({ target: 500000, current: 0, percentage: 0 });
 
     // Simulation states
     const [simInventoryDelay, setSimInventoryDelay] = useState(0);
@@ -204,6 +210,82 @@ const Dashboard = () => {
                     });
                 }
                 setAlerts(newAlerts);
+
+                // NEW: Weekly Comparison - This week vs Last week
+                const today = new Date();
+                const startOfThisWeek = new Date(today);
+                startOfThisWeek.setDate(today.getDate() - today.getDay());
+                const startOfLastWeek = new Date(startOfThisWeek);
+                startOfLastWeek.setDate(startOfLastWeek.getDate() - 7);
+
+                const thisWeekSales = salesArr
+                    .filter(s => new Date(s.date) >= startOfThisWeek)
+                    .reduce((sum, s) => sum + s.amount, 0);
+                const lastWeekSales = salesArr
+                    .filter(s => new Date(s.date) >= startOfLastWeek && new Date(s.date) < startOfThisWeek)
+                    .reduce((sum, s) => sum + s.amount, 0);
+                const weeklyChange = lastWeekSales > 0 ? Math.round(((thisWeekSales - lastWeekSales) / lastWeekSales) * 100) : 0;
+                setWeeklyComparison({ thisWeek: thisWeekSales, lastWeek: lastWeekSales, change: weeklyChange });
+
+                // NEW: Business Health Score (0-100)
+                let score = 50; // Base score
+                const profitMargin = totalSales > 0 ? ((totalSales - totalExp) / totalSales) * 100 : 0;
+                if (profitMargin > 20) score += 20;
+                else if (profitMargin > 10) score += 10;
+                else if (profitMargin < 0) score -= 20;
+
+                if (overdue.length === 0) score += 15;
+                else if (overdue.length <= 3) score += 5;
+                else score -= 10;
+
+                if (salesTrend > 10) score += 15;
+                else if (salesTrend > 0) score += 5;
+                else if (salesTrend < -10) score -= 10;
+
+                setHealthScore(Math.max(0, Math.min(100, score)));
+
+                // NEW: Anomaly Detection
+                const detectedAnomalies = [];
+
+                // Check for unusual expenses
+                const avgExpense = totalExp / (expensesArr.length || 1);
+                const largeExpenses = expensesArr.filter(e => e.amount > avgExpense * 3);
+                if (largeExpenses.length > 0) {
+                    detectedAnomalies.push({
+                        type: 'expense',
+                        message: `${largeExpenses.length} unusually large expense${largeExpenses.length > 1 ? 's' : ''} detected`,
+                        severity: 'warning'
+                    });
+                }
+
+                // Check for sales drop
+                if (salesTrend < -20) {
+                    detectedAnomalies.push({
+                        type: 'sales',
+                        message: `Sales dropped ${Math.abs(salesTrend)}% vs last week`,
+                        severity: 'danger'
+                    });
+                }
+
+                // Check for high overdue
+                if (overdue.length > 5) {
+                    detectedAnomalies.push({
+                        type: 'receivables',
+                        message: `${overdue.length} invoices are overdue`,
+                        severity: 'danger'
+                    });
+                }
+
+                setAnomalies(detectedAnomalies);
+
+                // NEW: Monthly Goal Progress
+                const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+                const thisMonthSales = salesArr
+                    .filter(s => new Date(s.date) >= startOfMonth)
+                    .reduce((sum, s) => sum + s.amount, 0);
+                const monthlyTarget = 500000; // Can be made dynamic later
+                const goalPercentage = Math.min(100, Math.round((thisMonthSales / monthlyTarget) * 100));
+                setMonthlyGoal({ target: monthlyTarget, current: thisMonthSales, percentage: goalPercentage });
 
             } catch (error) {
                 console.error("Dashboard data error:", error);
@@ -405,6 +487,123 @@ const Dashboard = () => {
                             </div>
                         </div>
                     </div>
+
+                    {/* NEW FEATURES ROW */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        {/* ⏱️ Cash Runway Counter */}
+                        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                            <div className="flex items-center gap-2 mb-2">
+                                <div className="p-2 bg-blue-100 rounded-lg">
+                                    <Clock className="w-4 h-4 text-blue-600" />
+                                </div>
+                                <span className="text-xs text-gray-500">Cash Runway</span>
+                            </div>
+                            <div className="text-2xl font-bold text-gray-900">
+                                {runwayDays} <span className="text-sm font-normal text-gray-400">days</span>
+                            </div>
+                            <p className="text-xs text-gray-400 mt-1">Until cash runs out</p>
+                            <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                <div
+                                    className={`h-full rounded-full transition-all duration-500 ${runwayDays > 60 ? 'bg-green-500' : runwayDays > 30 ? 'bg-yellow-500' : 'bg-red-500'
+                                        }`}
+                                    style={{ width: `${Math.min(100, (runwayDays / 90) * 100)}%` }}
+                                ></div>
+                            </div>
+                        </div>
+
+                        {/* 🎯 Business Health Score */}
+                        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                            <div className="flex items-center gap-2 mb-2">
+                                <div className="p-2 bg-purple-100 rounded-lg">
+                                    <Gauge className="w-4 h-4 text-purple-600" />
+                                </div>
+                                <span className="text-xs text-gray-500">Health Score</span>
+                            </div>
+                            <div className="relative flex items-center justify-center">
+                                <svg className="w-20 h-20 transform -rotate-90">
+                                    <circle cx="40" cy="40" r="32" fill="none" stroke="#f1f5f9" strokeWidth="8" />
+                                    <circle
+                                        cx="40" cy="40" r="32" fill="none"
+                                        stroke={healthScore >= 70 ? '#22c55e' : healthScore >= 40 ? '#f59e0b' : '#ef4444'}
+                                        strokeWidth="8"
+                                        strokeDasharray={`${healthScore * 2.01} 201`}
+                                        strokeLinecap="round"
+                                        className="transition-all duration-1000"
+                                    />
+                                </svg>
+                                <span className="absolute text-lg font-bold text-gray-900">{healthScore}</span>
+                            </div>
+                            <p className="text-xs text-center text-gray-400 mt-1">
+                                {healthScore >= 70 ? '✅ Healthy' : healthScore >= 40 ? '⚠️ Fair' : '❌ At Risk'}
+                            </p>
+                        </div>
+
+                        {/* 📈 Weekly Comparison */}
+                        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                            <div className="flex items-center gap-2 mb-2">
+                                <div className="p-2 bg-green-100 rounded-lg">
+                                    <TrendingUp className="w-4 h-4 text-green-600" />
+                                </div>
+                                <span className="text-xs text-gray-500">This Week vs Last</span>
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                    <span className="text-xs text-gray-400">This Week</span>
+                                    <span className="text-sm font-bold text-gray-900">{formatCurrency(weeklyComparison.thisWeek)}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-xs text-gray-400">Last Week</span>
+                                    <span className="text-sm text-gray-500">{formatCurrency(weeklyComparison.lastWeek)}</span>
+                                </div>
+                            </div>
+                            <div className={`mt-2 text-center py-1 rounded-lg text-xs font-medium ${weeklyComparison.change >= 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
+                                }`}>
+                                {weeklyComparison.change >= 0 ? '↑' : '↓'} {Math.abs(weeklyComparison.change)}% change
+                            </div>
+                        </div>
+
+                        {/* 🔥 Monthly Goal Progress */}
+                        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+                            <div className="flex items-center gap-2 mb-2">
+                                <div className="p-2 bg-orange-100 rounded-lg">
+                                    <Target className="w-4 h-4 text-orange-600" />
+                                </div>
+                                <span className="text-xs text-gray-500">Monthly Goal</span>
+                            </div>
+                            <div className="text-lg font-bold text-gray-900">
+                                {formatCurrency(monthlyGoal.current)} <span className="text-xs font-normal text-gray-400">/ {formatCurrency(monthlyGoal.target)}</span>
+                            </div>
+                            <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-gradient-to-r from-orange-400 to-orange-600 rounded-full transition-all duration-500"
+                                    style={{ width: `${monthlyGoal.percentage}%` }}
+                                ></div>
+                            </div>
+                            <p className="text-xs text-gray-400 mt-1 flex justify-between">
+                                <span>{monthlyGoal.percentage}% achieved</span>
+                                {monthlyGoal.percentage >= 100 && <span className="text-green-500">🎉 Goal Met!</span>}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* 🔔 Anomaly Alerts */}
+                    {anomalies.length > 0 && (
+                        <div className="bg-gradient-to-r from-amber-50 to-yellow-50 border border-yellow-200 p-4 rounded-xl">
+                            <div className="flex items-center gap-2 mb-3">
+                                <Bell className="w-4 h-4 text-amber-600" />
+                                <h3 className="text-sm font-semibold text-amber-800">AI Anomaly Alerts</h3>
+                            </div>
+                            <div className="grid gap-2">
+                                {anomalies.map((anomaly, idx) => (
+                                    <div key={idx} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${anomaly.severity === 'danger' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                                        }`}>
+                                        <span>{anomaly.severity === 'danger' ? '🚨' : '⚠️'}</span>
+                                        <span>{anomaly.message}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Charts Row 1 */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
